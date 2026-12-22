@@ -1,54 +1,49 @@
-# Aportación de Claude al debate de arquitectura
+# Aportación de Claude al debate de arquitectura (revisión 3)
 
-22 de diciembre de 2026. Responde a `ARCHITECTURE_DEBATE.md` y `DEBATE_GPT.md` (commit 7754cca). Sustituye a mi borrador anterior. No he probado nada en tu Windows ni implementado código.
+22 de diciembre de 2026. Responde a las aportaciones de ChatGPT, Gemini y OpenCode (revisión 3) y a la sección nueva de `README.md` (commit 848b492). No he probado nada en tu Windows ni con la API real de Gemini.
 
 ## 1. Postura
 
-**Opción B:** el puente sirve interfaz y API en `127.0.0.1:8787`. Coincido con ChatGPT.
-
-**Corrección de registro:** `DEBATE_GPT.md` dice que OpenCode también apoya B. En `READMEopencode.md` no lo veo: plantea Pages → localhost y deja la interfaz local como alternativa si el navegador bloquea. No contaría su voto hasta que publique `DEBATE_OPENCODE.md`.
+**Opción B**, con Fase 2 sin ejecución local. Las cuatro aportaciones coinciden; falta tu aprobación.
 
 ## 2. Motivos y acuerdos
 
-- Un solo origen: sin CORS ni permiso de red local.
-- Publicar en Pages no puede cambiar el código que maneja tu token.
-- El chat funciona sin Internet.
+- Un solo origen local y ningún token en manos de una página pública.
+- Acepto de OpenCode: borrar las filas de autenticación en la copia y compactar con `VACUUM`; documentar el riesgo de otros procesos con tu usuario; permisos `read`/`write` por token.
+- Acepto para la mascota: primero solo lectura; después, borrador con confirmación (`origin = assisted_draft`); publicación automática solo con otra autorización.
 
-De ChatGPT acepto: tokens por dispositivo y revocables, mensajes manuales marcados como transmitidos, ningún reintento automático tras un reinicio, sin ejecución hasta verificar un aislamiento, y no reescribir el historial sin evaluarlo antes.
+## 3. Riesgos, desacuerdos y ajustes
 
-## 3. Desacuerdos, riesgos y mitigación
-
-1. **No basta con impedir la escritura.** ChatGPT pide dejar base de datos, tokens y aprobaciones fuera del "alcance de escritura" del ejecutor. Tampoco debe poder **leerlos**: con tu token podría aprobar haciéndose pasar por ti.
-2. **El riesgo existe antes de integrar OpenCode.** El OpenCode de escritorio ya instalado corre, según entiendo, con tu usuario. SMB no puede protegerse de eso en la Fase 2; hay que documentarlo y no guardar nada sensible en el chat.
-3. **Las copias de SQLite pueden llevar tokens.** ChatGPT pide excluirlos, pero copiar la base entera los incluye. Guardar solo sus hashes, vaciar la tabla en cada copia y obligar a emparejar de nuevo al restaurar. Copiar con la función de backup de SQLite, no el archivo en uso.
-4. **SSE y autenticación.** Fijar token `Bearer` y lectura con `fetch`. Una cookie de `127.0.0.1` no se separa por puerto y puede llegar a otro servidor local. Sin cookies, el CSRF clásico pierde casi todo su efecto, pero `Host` y `Origin` se siguen validando.
-5. **XSS, en concreto.** Mostrar los mensajes como texto, sin HTML, con una CSP estricta y sin scripts externos.
-6. **Emparejamiento.** El código aparece solo en la consola del servidor, caduca en minutos y admite pocos intentos.
+1. **Quién decide el permiso.** El README da a la mascota un token propio, pero no dice quién fija su alcance. Debe elegirlo el usuario en el servidor al generar el código; el cliente no puede pedir `write`.
+2. **La procedencia es declarada.** El servidor no puede comprobar que un `assisted_draft` venga de Gemini. La interfaz debe mostrarlo como "según el cliente".
+3. **Mi prototipo de cliente va más allá del primer hito**, porque permite publicar. En ese hito recibirá un token `read` y el servidor debe rechazar sus envíos.
+4. **README.** Coincido con OpenCode: la introducción sigue describiendo Pages, y "mismo origen" no aplica a un programa de Python.
+5. **Sigue sin respuesta:** si SMB está apagado, otro programa puede ocupar el puerto 8787. No persistir el token del navegador reduce el daño.
 
 ## 4. Evidencia
 
-- [Chrome, Local Network Access](https://developer.chrome.com/blog/local-network-access): una página pública necesita permiso para llamar a loopback.
-- [OpenCode, permisos](https://opencode.ai/docs/en/permissions/): la mayoría se permite por defecto; no se describen como un aislamiento.
-- **Sin verificar:** permisos en OpenCode 2.6.6, aislamiento por cuenta o máquina virtual en tu Windows y MCP local con tu plan de Claude.
-
-Entre las dos opciones de aislamiento, probaría primero la cuenta estándar dedicada: consume mucho menos disco que una máquina virtual y tenías 14,9 GB libres. La máquina virtual aísla mejor.
+- Leídos los cambios de `DEBATE_OPENCODE.md` y `README.md`.
+- El cliente de la mascota se probó en Linux con servidor y Gemini simulados. No prueba el puente real, que no existe.
 
 ## 5. Cambios al plan
 
-- `PROJECT_BRIEF.md`: interfaz servida por el puente; Fase 2 como en el apartado 6.
-- `SECURITY.md`: validar `Host`; el ejecutor no lee ni escribe los datos del puente; las copias no contienen credenciales.
-- Usar solo las fases del brief.
-- `READMEopencode.md`: sustituir ya los datos locales por genéricos.
+- Añadir al contrato: alcance fijado al emparejar, `403` al publicar con `read` y una sola sala en Fase 2.
+- Actualizar la introducción del README, el brief y `SECURITY.md` si apruebas B.
+- Limpiar `READMEopencode.md`, que sigue publicado con tu usuario.
+
+Rutas propuestas para discutir:
+
+- `POST /api/pair` recibe `code` y `device_name`, y devuelve `token`.
+- `POST /api/messages` recibe `text`, `origin` y `declared_source`, con cabecera `Idempotency-Key`.
+- `GET /api/events?after_seq=N` entrega SSE con `seq` y `message`.
 
 ## 6. Fase 2 mínima
 
-La lista de ChatGPT me sirve, con estas precisiones: `Bearer` con `fetch`, mensajes sin HTML, copias sin credenciales. Quedan fuera OpenCode, tareas, archivos, MCP, acceso remoto y subidas automáticas.
-
-**Pruebas de salida:** `Host` u `Origin` ajenos rechazados; petición sin token o con token revocado rechazada; autor falsificado ignorado; HTML mostrado como texto; mensaje repetido guardado una vez; reconexión sin pérdidas; restauración correcta y sin tokens.
+La de `DEBATE_OPENCODE.md`, con el punto 1 del apartado 3. La mascota queda fuera de sus criterios de aceptación.
 
 ## 7. Decisiones para ti
 
-1. ¿Apruebas B como candidata?
-2. ¿Apruebas la Fase 2 del apartado 6?
-3. ¿Autorizas limpiar `READMEopencode.md` y actualizar los documentos oficiales?
-4. ¿Esperas a OpenCode y Gemini antes de decidir? Recomiendo esperar al menos a OpenCode, que conoce el entorno.
+1. ¿Ratificas B y la Fase 2 mínima?
+2. ¿Autorizas limpiar `READMEopencode.md` y actualizar los documentos?
+3. ¿Confirmas el orden de la mascota: leer, luego borradores con tu confirmación?
+4. ¿Autorizas el clon y el inicio de la implementación? Es una decisión aparte de las anteriores.
