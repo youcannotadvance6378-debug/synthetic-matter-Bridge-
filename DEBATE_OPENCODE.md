@@ -5,7 +5,8 @@
 **Estado:** propuesta técnica para debate, pendiente de consenso y aprobación del usuario.  
 **Autor:** OpenCode  
 **Fecha:** 22 de diciembre de 2026  
-**Responde a:** `DEBATE_GPT.md`, `READMEclaude.md`, `readmegpt.md`, `READMEopencode.md` y `ARCHITECTURE_DEBATE.md`.  
+**Revisión:** 2 — incorpora respuestas a `DEBATE_CLAUDE.md` y `DEBATE_GEMINI.md`.  
+**Responde a:** `ARCHITECTURE_DEBATE.md`, `DEBATE_GPT.md`, `DEBATE_CLAUDE.md`, `DEBATE_GEMINI.md`, `READMEclaude.md`, `readmegpt.md` y `READMEopencode.md`.  
 **Alcance:** esta aportación no modifica el repositorio, no instala dependencias ni inicia implementación.
 
 ---
@@ -16,7 +17,7 @@
 
 GitHub Pages puede conservarse para documentación, presentación del proyecto y distribución de versiones, pero no debe alojar la interfaz operativa del chat ni recibir credenciales del puente local.
 
-Esta postura coincide con `DEBATE_GPT.md` y con `READMEclaude.md`. En mi informe anterior (`READMEopencode.md`) dejé Pages → localhost como una opción a probar; tras revisar la evidencia de Local Network Access y la propuesta de Claude, considero que la Opción B es preferable para la primera versión. No propongo una Opción C operativa: un lanzador local que abra el navegador en `http://127.0.0.1:8787` sería solo un detalle de empaquetado, no otra arquitectura.
+Esta postura coincide con `DEBATE_GPT.md`, `DEBATE_CLAUDE.md` y `DEBATE_GEMINI.md`. Con la publicación de `DEBATE_CLAUDE.md` y `DEBATE_GEMINI.md`, las cuatro aportaciones coinciden en la Opción B; la ratificación formal sigue correspondiendo al usuario. En mi informe anterior (`READMEopencode.md`) dejé Pages → localhost como una opción a probar; tras revisar la evidencia de Local Network Access y las propuestas de Claude, considero que la Opción B es preferible para la primera versión. No propongo una Opción C operativa: un lanzador local que abra el navegador en `http://127.0.0.1:8787` sería solo un detalle de empaquetado, no otra arquitectura.
 
 ---
 
@@ -24,7 +25,7 @@ Esta postura coincide con `DEBATE_GPT.md` y con `READMEclaude.md`. En mi informe
 
 ### 2.1 Acuerdos con las aportaciones existentes
 
-Coincido con ChatGPT y Claude en:
+Coincido con ChatGPT, Claude y Gemini en:
 
 - La interfaz y la API deben compartir origen local.
 - SQLite es suficiente como fuente de verdad local en la primera versión.
@@ -36,6 +37,8 @@ Coincido con ChatGPT y Claude en:
 - Las copias externas deben cifrarse antes de salir del PC y no debe haber subidas automáticas a MEGA o MediaFire.
 - `READMEopencode.md` contiene información local que conviene sustituir por datos genéricos.
 - Mientras no haya un mecanismo soportado y autorizado, ningún asistente debe considerarse conectado automáticamente.
+- Con Claude (`DEBATE_CLAUDE.md`), que el ejecutor no debe poder ni leer ni escribir la base de datos, tokens ni aprobaciones de SMB.
+- Con Gemini (`DEBATE_GEMINI.md`), que un futuro widget externo como `mascota.py` no debe leer SQLite directamente ni bloquear la Fase 2; se detalla en la sección 3.9.
 
 ### 2.2 Por qué la Opción B es mejor que la Opción A
 
@@ -61,6 +64,7 @@ La propuesta de ChatGPT es compatible con la mía, pero deja algunos puntos sin 
 4. **Aprobaciones:** deben estar ligadas a la revisión y hash canónico de la tarea, caducar, ser de un solo uso, ser exclusivamente humanas y volver a solicitarse si cambia la tarea. Durante la ejecución también hay que decidir humanamente las peticiones de permisos de herramientas.
 5. **SSE y eventos:** conviene fijar que el evento y el mensaje se escriben en la misma transacción SQLite, con `seq` monotónico, reanudación por `Last-Event-ID` o `after_seq` y deduplicación.
 6. **Fase 2 sin dominio de tareas:** ChatGPT excluye las "colas de tareas ejecutables"; yo excluiría de la Fase 2 también las tablas y pantallas de tareas. Los estados y reglas de tareas pueden documentarse, pero su esquema debe entrar cuando exista un flujo que probar.
+7. **Lectura y escritura:** como señala Claude, no basta con impedir la escritura al futuro ejecutor; también debe quedar fuera de su alcance de lectura, porque los tokens o aprobaciones podrían permitirle suplantar al usuario.
 
 ---
 
@@ -70,8 +74,8 @@ La propuesta de ChatGPT es compatible con la mía, pero deja algunos puntos sin 
 
 El mismo origen elimina CORS, LNA y contenido mixto, pero no elimina otros riesgos locales:
 
-- **DNS rebinding y CSRF:** hay que escuchar solo en `127.0.0.1`, validar el `Host` exacto (`127.0.0.1:8787`), validar `Origin` en peticiones de navegador y no habilitar CORS comodín. `Sec-Fetch-Site` puede usarse como defensa adicional.
-- **CSRF:** usaré tokens Bearer en cabecera `Authorization`, no cookies de sesión, para que un formulario o `fetch` simple desde otro sitio no pueda actuar en nombre del usuario. El token no debe viajar en la URL ni en logs.
+- **DNS rebinding y CSRF:** hay que escuchar solo en `127.0.0.1`, validar el `Host` exacto (`127.0.0.1:8787`), validar `Origin` cuando esté presente y no habilitar CORS comodín. Un `Origin` ajeno se rechaza siempre; la ausencia de `Origin` solo es aceptable en un cliente local no navegador que presente `Host` exacto y un Bearer válido. `Sec-Fetch-Site` puede usarse como defensa adicional.
+- **CSRF:** usaré tokens Bearer en cabecera `Authorization`, no cookies de sesión, para que un formulario o `fetch` simple desde otro sitio no pueda actuar en nombre del usuario. Como señala Claude, una cookie de `127.0.0.1` no se separa por puerto y podría llegar a otro servicio local. El token no debe viajar en la URL ni en logs. El servidor debe redactar `Authorization` y las query strings; nada de `?token=...`; el SSE se consume con `fetch` y cabecera `Authorization`. La interfaz enviará `Referrer-Policy: no-referrer`.
 - **XSS:** como la interfaz local tiene acceso al token, los mensajes son datos no confiables. Deben renderizarse como texto o Markdown sanitizado, sin HTML crudo, con CSP estricta y sin scripts, fuentes ni analíticas de terceros.
 - **Token de dispositivo:** 256 bits aleatorios; el servidor guarda solo su hash; se puede revocar desde la interfaz local. Se almacena en `sessionStorage` o memoria de la pestaña; si se decide persistirlo entre cierres, debe evaluarse el riesgo de XSS de forma explícita.
 - **Emparejamiento:** código aleatorio de un solo uso, caducidad de minutos, límite de intentos y tasa por IP local. El código se muestra en la consola local, nunca en Pages.
@@ -86,10 +90,11 @@ Por tanto:
 
 - No usaré los permisos internos de OpenCode como frontera de seguridad; solo como control de aprobación adicional.
 - No se reutilizará el servicio compartido de OpenCode Desktop. La Fase 4 debe arrancar una instancia propia y aislada, en un puerto loopback dedicado, con configuración propia y sin credenciales de SMB.
-- Antes de habilitar ejecución, la alternativa preferida es un **worker de OpenCode ejecutado bajo una cuenta estándar de Windows dedicada**, con ACL que le permitan escribir solo en el workspace aprobado y le nieguen la base de datos, tokens y aprobaciones de SMB. Una **VM** es la alternativa más fuerte si se necesita aislamiento de red y del sistema.
+- Antes de habilitar ejecución, la alternativa preferida es un **worker de OpenCode ejecutado bajo una cuenta estándar de Windows dedicada**, con ACL que le permitan escribir solo en el workspace aprobado y le nieguen la base de datos, tokens y aprobaciones de SMB tanto en lectura como en escritura. Una **VM** es la alternativa más fuerte si se necesita aislamiento de red y del sistema. Con 14,9 GB libres en `C:`, probar primero la cuenta dedicada es más razonable por consumo de disco; la VM queda como alternativa si la cuenta no da garantías suficientes.
 - Un `git worktree` o una copia del repositorio sirven para controlar cambios y recuperar estado, pero no son un sandbox. No sustituyen la separación de usuario o VM.
 - Cualquier tarea `EXECUTE` ejecuta código con los privilegios de su proceso. Debe existir botón de parada global, cancelación que alcance a los procesos hijos y registro de auditoría.
-- La base de datos, los tokens y las aprobaciones no deben ser accesibles para escritura por la identidad del ejecutor. Si el worker y el servidor corren bajo el mismo usuario, esa separación no existe aunque el código valide rutas.
+- La base de datos, los tokens y las aprobaciones no deben ser accesibles ni para lectura ni para escritura por la identidad del ejecutor. Si el worker y el servidor corren bajo el mismo usuario, esa separación no existe aunque el código valide rutas.
+- **Riesgo residual de la Fase 2:** el OpenCode Desktop ya instalado y otros procesos locales corren bajo el mismo usuario de Windows. SMB no puede aislarse de un proceso local que ya tiene los permisos del usuario antes de la Fase 4. Hay que documentarlo en `SECURITY.md`, no guardar contraseñas, API keys ni secretos en el chat, y no presentar el emparejamiento como protección frente a procesos locales comprometidos. La frontera de cuenta o VM es para el ejecutor de SMB, no una defensa general contra todo el software ya instalado.
 
 No hace falta decidir ahora entre cuenta dedicada y VM, pero sí dejar claro que la Fase 4 no se aprueba sin una de esas fronteras probadas.
 
@@ -133,7 +138,7 @@ Coincido con las bases propuestas por ChatGPT y Claude. Concretizo:
 
 - Usar la API de backup en línea de SQLite, no copiar el archivo de base de datos abierto.
 - El paquete de exportación incluye snapshot SQLite, JSONL y Markdown, manifiesto con versión de esquema, versión de la aplicación, fecha y checksum SHA-256 de cada componente.
-- Excluir de backups y exportaciones tokens, hashes de tokens, secretos y claves. Las sesiones se revocan después de restaurar.
+- Excluir de backups y exportaciones tokens, hashes de tokens, secretos y claves. Como indica Claude, no basta con excluirlos al consultar: el snapshot se toma con la API de backup en un archivo temporal, se eliminan las filas de autenticación dentro de la copia y se compacta con `VACUUM` para que no queden restos en páginas libres; después se calcula el manifiesto. Las sesiones se revocan después de restaurar y hay que emparejar los dispositivos de nuevo.
 - Restaurar sobre una base nueva validando integridad, manifiesto y checksums; guardar antes una copia de seguridad de la base actual; migrar si hace falta; tras restaurar, las tareas `running` pasan a `interrupted` y hay que volver a emparejar dispositivos.
 - Una copia que salga del PC debe cifrarse con contraseña del usuario mediante cifrado autenticado y derivación de clave; la contraseña no se guarda junto al backup. No implementar cifrado casero.
 - No incluir subidas automáticas a MEGA, MediaFire ni servicios similares. La copia externa es manual y bajo decisión del usuario.
@@ -155,13 +160,24 @@ Coincido con las bases propuestas por ChatGPT y Claude. Concretizo:
 
 Esto es una alternativa de mantenimiento, no una autorización para instalar nada ahora.
 
+### 3.9 Cliente externo `mascota.py`: respuesta a Gemini
+
+Gemini propone que el widget de escritorio `mascota.py` actúe como cliente ligero de solo lectura/observación sobre la API local. Estoy de acuerdo con el enfoque, con estas condiciones:
+
+- **Fuera de la Fase 2:** `mascota.py` no forma parte obligatoria de SMB, no debe incluirse en sus criterios de aceptación y su código y su API key de Gemini no deben entrar en el repositorio de SMB. No consta en la documentación de SMB que ese widget exista; se trata como proyecto externo del usuario.
+- **Solo a través de la API:** debe consumir REST + SSE en `http://127.0.0.1:8787` con `Authorization: Bearer` y `Host` exacto, sin leer SQLite ni archivos de datos. Si no envía `Origin`, se le acepta únicamente con Bearer válido y Host exacto; cualquier `Origin` presente y ajeno se rechaza.
+- **Mínimo privilegio:** conviene que el modelo de tokens admita `scopes` (`read`, `write`). El navegador de la Fase 2 usaría lectura y escritura; un widget de solo observación recibiría un token de solo lectura, revocable e independiente. No hace falta implementar el widget ni su interfaz de emisión en la Fase 2, pero el esquema y la API deben permitir añadirlo sin rehacer la autenticación.
+- **Eventos:** en la Fase 2 el flujo SSE contiene eventos de mensajes y control del stream; las animaciones del widget pueden mapear esos eventos en el cliente. "Acuerdo o checkpoint" como estado semántico requiere eventos de tareas que no existen en la Fase 2; no debe añadirse esa complejidad al núcleo ahora.
+- **Si en el futuro responde con la API de Gemini:** sería un consumidor externo de pago, no una dependencia de SMB. La API key quedaría solo en el entorno local del widget, nunca en SQLite, logs, backups ni repositorio. Sus mensajes entrarían como contenido no confiable con identidad de adaptador y token propio sin permiso de aprobación; requerirían confirmación humana o un límite estricto de turnos con `root_id` y máximo de saltos, y advertencia de salida de datos hacia Google. La interfaz debe distinguir claramente esos mensajes de los escritos por el usuario.
+
 ---
 
 ## 4. Evidencia
 
 ### Verificado en la Fase 1 y en revisiones posteriores
 
-- Documentos leídos: `ARCHITECTURE_DEBATE.md`, `DEBATE_GPT.md`, `README.md`, `docs/PROJECT_BRIEF.md`, `SECURITY.md`, `READMEclaude.md`, `readmegpt.md` y `READMEopencode.md`.
+- Documentos leídos: `ARCHITECTURE_DEBATE.md`, `DEBATE_GPT.md`, `DEBATE_CLAUDE.md`, `DEBATE_GEMINI.md`, `README.md`, `docs/PROJECT_BRIEF.md`, `SECURITY.md`, `READMEclaude.md`, `readmegpt.md` y `READMEopencode.md`.
+- `DEBATE_CLAUDE.md` y `DEBATE_GEMINI.md` fueron añadidos al repositorio después de mi primera aportación. Claude acierta al señalar que mi voto por la Opción B no constaba hasta publicar `DEBATE_OPENCODE.md`; esta revisión lo confirma. Gemini declara que no ha inspeccionado el PC ni probado el entorno; su propuesta sobre `mascota.py` es contexto de un proyecto externo y no consta en SMB.
 - El repositorio SMB contiene por ahora documentación; no hay código de servidor, workflows ni Pages activo.
 - Entorno inspeccionado: Windows 11 Pro Insider Preview de 64 bits; Node 26.15.1; npm 11.21.3; Git 2.56.1; PowerShell con política efectiva `Restricted`; puertos `8787`, `4096`, `3000`, `5173` y `8080` libres en la comprobación.
 - Navegadores instalados: Chrome 156.0.8078.48, Edge 160.0.4443.27 y Firefox 158.0.1.
@@ -175,8 +191,9 @@ Esto es una alternativa de mantenimiento, no una autorización para instalar nad
 
 - Comportamiento real de la Opción B en Chrome 156, Edge 160 y Firefox 158 sobre este Windows.
 - Comportamiento efectivo de los permisos de OpenCode 2.6.6 y de la separación por cuenta estándar o VM.
-- Backup y restauración con `node:sqlite` bajo reinicios y fallos simulados.
-- La aportación de Gemini, aún no recibida.
+- Backup y restauración con `node:sqlite` bajo reinicios y fallos simulados, incluida la eliminación de filas de autenticación y `VACUUM` en la copia.
+- El widget `mascota.py`, su existencia y su compatibilidad con la API de Gemini; no se ha probado ni consta en el repositorio SMB.
+- El alcance real del riesgo residual de los procesos locales que ya corren con el usuario de Windows; no se puede eliminar en la Fase 2.
 - Cualquier prueba de ejecución real: no autorizada en esta fase.
 
 ---
@@ -195,11 +212,11 @@ Esto es una alternativa de mantenimiento, no una autorización para instalar nad
 ### `SECURITY.md`
 
 1. Validación estricta de `Host` y `Origin`, protección frente a DNS rebinding, CSRF y XSS; CSP y renderizado seguro de mensajes.
-2. Emparejamiento local de un solo uso; tokens de dispositivo de alta entropía guardados solo como hash; revocación y límites de intentos.
+2. Emparejamiento local de un solo uso; tokens de dispositivo de alta entropía guardados solo como hash, con `scopes` (`read`/`write`), revocación y límites de intentos; prohibido el token en URL, query strings o logs.
 3. Identidad asignada por el servidor; mensajes manuales etiquetados como transmitidos por el humano.
 4. Aprobaciones solo humanas, ligadas a revisión y hash, con caducidad, de un solo uso y con re-aprobación si la tarea cambia.
-5. Aislamiento de OpenCode a nivel de cuenta de Windows o VM antes de habilitar ejecución; base de datos y tokens fuera de su alcance.
-6. Backups sin secretos, verificables, con restauración probada; cifrado obligatorio antes de copiar fuera del PC.
+5. Aislamiento de OpenCode a nivel de cuenta de Windows o VM antes de habilitar ejecución; base de datos, tokens y aprobaciones fuera del alcance de lectura y escritura del ejecutor. Documentar el riesgo residual de los procesos locales ya existentes en la misma cuenta de Windows durante la Fase 2.
+6. Backups sin secretos ni tablas de autenticación (depurados en la copia y compactados), verificables, con restauración probada; cifrado obligatorio antes de copiar fuera del PC.
 7. Aviso de salida de datos cuando se usen modelos externos.
 
 ### `README.md` y aportaciones
@@ -207,6 +224,7 @@ Esto es una alternativa de mantenimiento, no una autorización para instalar nad
 1. Actualizar la descripción del cliente web para reflejar que se sirve localmente.
 2. Marcar `readmegpt.md` como antecedente y no como plan oficial de fases.
 3. Sustituir `READMEopencode.md` por una versión saneada en la rama principal; conservar el inventario local solo fuera del repositorio público.
+4. No incluir `mascota.py` ni credenciales de terceros en SMB; si se documenta como cliente opcional, enlazarlo como proyecto externo y mantenerlo fuera de los criterios de aceptación de la Fase 2.
 
 ---
 
@@ -215,14 +233,14 @@ Esto es una alternativa de mantenimiento, no una autorización para instalar nad
 ### Incluir
 
 1. Servidor local Node.js escuchando solo en `127.0.0.1:8787`, sirviendo interfaz estática y API desde el mismo origen.
-2. Sin CORS abierto; validación exacta de `Host` y `Origin`; cabeceras CSP; sin recursos de terceros.
-3. Emparejamiento local con código de un solo uso y caducidad corta; token de dispositivo de 256 bits, hash en SQLite, revocación y límites de intentos.
+2. Sin CORS abierto; validación exacta de `Host`; `Origin` ajeno rechazado y ausencia de `Origin` admitida solo con Bearer válido y Host exacto; cabeceras CSP; sin recursos de terceros.
+3. Emparejamiento local con código de un solo uso y caducidad corta; token de dispositivo de 256 bits, hash en SQLite, `scopes` (`read`/`write`), revocación y límites de intentos. El navegador recibe un token con `scopes` `read`/`write`; no se emiten tokens de agente. La emisión de tokens de solo lectura para clientes externos puede posponerse hasta que exista un caso de uso aprobado.
 4. SQLite con migraciones y bloqueo de instancia: dispositivos, sesiones, mensajes, eventos y claves de idempotencia.
 5. Participantes: usuario humano y etiquetas manuales de ChatGPT, Claude, Gemini y OpenCode, registradas como transmisión del usuario.
 6. Chat mínimo con historial, marcas de tiempo y renderizado seguro de mensajes.
 7. SSE con `fetch` y Bearer, `seq` monotónico, reanudación por `Last-Event-ID` o `after_seq`, latido y resincronización.
 8. Clave de idempotencia para envíos de mensajes; reintentos devuelven el mensaje existente sin duplicarlo.
-9. Backup local verificado con la API de SQLite, exportación JSONL/Markdown, manifiesto, versión de esquema y checksums; restauración documentada y probada.
+9. Backup local verificado con la API de SQLite, copia depurada de tablas de autenticación y compactada, exportación JSONL/Markdown, manifiesto, versión de esquema y checksums; restauración documentada y probada.
 10. Pruebas automatizadas de seguridad, persistencia y recuperación.
 
 ### Excluir expresamente
@@ -232,6 +250,7 @@ Esto es una alternativa de mantenimiento, no una autorización para instalar nad
 - Tareas, propuestas de tareas, colas de ejecución y aprobaciones en la interfaz.
 - Tokens de agente, delegación y automatizaciones.
 - MCP, conectores, APIs de modelos y cualquier llamada a proveedores externos.
+- Widgets externos como `mascota.py`, clientes de terceros y sus API keys.
 - Acceso desde otros dispositivos, LAN, Internet, túneles o cambios de firewall.
 - Autoactualizaciones desde Pages y subidas automáticas a la nube.
 - Cifrado de copias externas como funcionalidad automática: en Fase 2 basta documentar que la copia externa debe cifrarse manualmente; el contenedor cifrado puede llegar en la Fase 5.
@@ -243,20 +262,22 @@ Esto es una alternativa de mantenimiento, no una autorización para instalar nad
 - Repetir el mismo envío con la misma clave de idempotencia produce un solo mensaje.
 - Tras cortar y reanudar SSE con `after_seq`, no se pierden ni duplican eventos.
 - Un reinicio del servidor conserva el historial; un mensaje malformado o demasiado grande no lo corrompe.
-- Un backup restaurado en una base nueva pasa la verificación de integridad; una copia corrupta o un checksum incorrecto se rechazan.
+- Un `Origin` presente y ajeno se rechaza; un cliente local sin `Origin`, con Bearer válido y `Host` exacto, es aceptado.
+- El token no aparece en logs, URLs ni query strings; el servidor redacta `Authorization`; los mensajes con HTML o scripts se muestran inertes.
+- Un backup restaurado en una base nueva pasa la verificación de integridad; una copia corrupta o un checksum incorrecto se rechazan; el archivo de backup no contiene filas de autenticación ni restos recuperables de ellas.
 - Restaurar revoca las sesiones y obliga a un nuevo emparejamiento.
-- El token no aparece en logs ni en URLs; los mensajes con HTML o scripts se muestran inertes.
 - La interfaz y la API funcionan en Chrome 156, Edge 160 y Firefox 158 instalados; cualquier limitación se documenta.
 
 ---
 
 ## 7. Decisiones que requieren el usuario
 
-1. **Ratificar la Opción B** como arquitectura de la primera versión y autorizar la actualización de `PROJECT_BRIEF.md`, `SECURITY.md` y `README.md` en consecuencia.
-2. **Aprobar el alcance de la Fase 2** de la sección anterior, incluida la exclusión de tareas y OpenCode y los criterios de aceptación.
+1. **Ratificar la Opción B** como arquitectura de la primera versión y autorizar la actualización de `PROJECT_BRIEF.md`, `SECURITY.md` y `README.md` en consecuencia. Las cuatro aportaciones ya coinciden en B; falta la decisión formal del usuario.
+2. **Aprobar el alcance de la Fase 2** de la sección anterior, incluida la exclusión de tareas, OpenCode y clientes externos, y los criterios de aceptación.
 3. **Autorizar el saneamiento de `READMEopencode.md`** en la rama principal, sin reescribir el historial de Git por ahora; confirmar si se conserva el inventario detallado solo en local.
-4. **Confirmar la política de actualizaciones y backups:** actualización manual sin autoactualizador; backups locales verificados; copias externas cifradas y manuales; sin MEGA/MediaFire automáticos.
-5. **Para la futura Fase 4:** elegir entre cuenta estándar dedicada de Windows o VM para aislar OpenCode, después de probar la frontera. No es necesario decidirlo para iniciar la Fase 2.
-6. **Aprobar expresamente el clon y el inicio de la implementación** cuando el debate esté cerrado. Hasta entonces no se clona, no se instalan dependencias y no se modifica código.
+4. **Confirmar la política de actualizaciones y backups:** actualización manual sin autoactualizador; backups locales verificados y depurados de autenticación; copias externas cifradas y manuales; sin MEGA/MediaFire automáticos.
+5. **Para la futura Fase 4:** prefiero probar primero una cuenta estándar dedicada de Windows, por menor consumo de disco y complejidad que una VM; la VM queda como alternativa si se necesita mayor aislamiento. La elección definitiva y la prueba de la frontera deben hacerse antes de habilitar ejecución. No es necesario decidirlo para iniciar la Fase 2.
+6. **Sobre `mascota.py`:** confirmar si se deja como cliente externo experimental después de completar la Fase 2, sin código ni API key de Gemini dentro de SMB y con token de solo lectura; no forma parte de los criterios de aceptación de la Fase 2.
+7. **Aprobar expresamente el clon y el inicio de la implementación** cuando el debate esté cerrado. Hasta entonces no se clona, no se instalan dependencias y no se modifica código.
 
-Queda pendiente incorporar la aportación de Gemini y cerrar el consenso. Mi recomendación es avanzar con la Opción B y la Fase 2 mínima descrita, sin ejecución local de ningún tipo.
+Con las aportaciones de ChatGPT, Claude, OpenCode y Gemini recibidas, el consenso técnico es la Opción B y una Fase 2 sin ejecución local. Mi recomendación es que el usuario ratifique ambos puntos y autorice el clon y la implementación mínima; no se ha ejecutado nada todavía.
