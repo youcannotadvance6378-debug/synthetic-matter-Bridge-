@@ -1,0 +1,10 @@
+{
+  "name": "synthetic-matter-bridge",
+  "version": "0.2.0",
+  "description": "Puente de chat local (Fase 2)",
+  "license": "GPL-3.0-only",
+  "type": "module",
+  "private": true,
+  "engines": { "node": ">=22.16" },
+  "scripts": { "start": "node server/main.js", "test": "node --test test/smb.test.js" }
+}

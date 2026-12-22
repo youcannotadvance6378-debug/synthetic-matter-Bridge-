@@ -1,0 +1,6 @@
+data/
+respaldos/
+*.sqlite*
+*.log
+__pycache__/
+memoria.json

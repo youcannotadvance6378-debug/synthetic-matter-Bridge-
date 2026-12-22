@@ -258,9 +258,9 @@ Observaciones:
 
 - Aplicación de escritorio y CLI de OpenCode detectados.
 - CLI: **OpenCode v2.6.6**.
-- Directorio de instalación de escritorio: `C:\Users\<usuario>\AppData\Local\Programs\ai.opencode.desktop`.
-- Servicio compartido en ejecución: `opencode-cli.exe serve --service`, escuchando en `127.0.0.1:28894`.
-- Existe configuración local de OpenCode con credenciales (`service.json`: clave `password` y configuración `remote`). **No se mostró la contraseña, no se usó y no se modificó nada.**
+- Directorio de instalación de escritorio: la ruta habitual por usuario.
+- Servicio compartido de escritorio en ejecución, solo en loopback.
+- Hay configuración local de OpenCode que no se mostró, usó ni modificó.
 - Puertos comprobados como libres: `8787`, `4096`, `3000`, `5173`, `8080`.
 
 ### 6.3 Opciones de integración con OpenCode
@@ -275,7 +275,7 @@ Observaciones:
 
 **Recomendación para la futura Fase 4:**
 
-- No reutilizar el servicio interno del escritorio en `127.0.0.1:28894` ni su contraseña.
+- No reutilizar el servicio interno del escritorio ni sus credenciales.
 - Gestionar un `opencode serve` propio en un puerto de loopback dedicado o conectar a uno configurado explícitamente por el usuario.
 - Aislar la integración detrás de un adaptador propio, fijar y probar la compatibilidad de versión y no depender de endpoints o archivos internos no documentados.
 - Mantener un modo manual/alternativo si la API experimental cambia.
@@ -303,10 +303,10 @@ Restricciones identificadas:
 Ruta propuesta:
 
 ```text
-C:\Users\You_a\Documents\Proyecto predeterminado\SMB
+%USERPROFILE%\Documents\SMB
 ```
 
-(equivalente portable: `%USERPROFILE%\Documents\Proyecto predeterminado\SMB`)
+(equivalente portable: `%USERPROFILE%\Documents\SMB`)
 
 Comprobaciones:
 
@@ -392,7 +392,7 @@ SMB/
 
 Para continuar hace falta confirmación explícita del usuario sobre:
 
-1. **Clonar** el repositorio SMB en `C:\Users\You_a\Documents\Proyecto predeterminado\SMB` (o indicar otra ruta).
+1. **Clonar** el repositorio SMB en `%USERPROFILE%\Documents\SMB` (o indicar otra ruta).
 2. **Aprobar el diagnóstico y el plan** y autorizar el inicio de la Fase 2: estructura del proyecto, instalación de dependencias dentro del nuevo clon y chat local mínimo, sin ejecución de archivos ni comandos.
 3. **Destino de `AI-Bridge`:** por defecto se deja intacto.
 

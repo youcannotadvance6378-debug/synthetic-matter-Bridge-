@@ -34,3 +34,14 @@ Synthetic Matter Bridge is intended to connect a public web client to a local de
 - No automatic model API calls.
 
 Any change to these defaults requires a clear explanation and explicit user approval.
+
+## Decisions for Phase 2
+
+- The bridge serves the UI; require the exact `Host` and reject foreign `Origin` values.
+- The user sets each device's scope (`read` or `write`) when generating a pairing code. Tokens are stored only as hashes and never go in URLs.
+- Automatic Gemini replies (companion client) are opt-in; at most 4 consecutive `auto` messages are accepted.
+- Message source is declared by the client and is not verified.
+- Backups remove the device table and are compacted. They are **not encrypted**: encrypt them before copying them off the PC.
+- Before any execution, the executor must run under a separate Windows account or VM, unable to read or write bridge data.
+- Residual risk: processes already running under the same Windows user can reach the bridge's data. Do not put secrets in the chat.
+- If the bridge is stopped, another program could take port 8787. Start the bridge before opening the page.

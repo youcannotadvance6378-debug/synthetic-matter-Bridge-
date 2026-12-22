@@ -1,4 +1,6 @@
-# Synthetic Matter Bridge (SMB)
+# Synthetic Matter Bridge
+
+> Historical note: background only. The official phases are in `docs/PROJECT_BRIEF.md`.
 ## Project Brief & Collaboration Status
 
 **Project name:** Synthetic Matter Bridge  

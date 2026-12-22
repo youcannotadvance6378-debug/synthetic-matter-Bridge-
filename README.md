@@ -6,14 +6,14 @@ Synthetic Matter Bridge is an open-source project intended to provide a shared c
 
 The project separates the public web interface from the local execution environment:
 
-- **Web client:** a static interface that can be published with GitHub Pages.
+- **Web client:** a static interface served by the local bridge at `http://127.0.0.1:8787`. GitHub Pages, if used, is for documentation only.
 - **Local bridge:** a service running on the user's Windows PC, responsible for local message persistence and approved interactions with development tools.
 - **OpenCode:** the proposed local execution agent, subject to compatibility checks and explicit user authorization.
 - **Other assistants:** can participate manually at first; automatic integration depends on each assistant platform supporting a compatible and authorized connection.
 
 ## Project status
 
-**Planning and repository preparation.** No production chat client or local execution server is implemented yet.
+**Phase 2: basic local chat.** No command execution, file access or agent integration. See [how to run it](docs/USO.md).
 
 See [the project brief](docs/PROJECT_BRIEF.md) for goals, scope, phased development, and constraints. See [the security notes](SECURITY.md) before implementing local file access or command execution.
 
@@ -33,7 +33,7 @@ The project may include an optional Windows desktop companion based on the maint
 
 The proposed integration is:
 
-- The companion connects to the local SMB service at `http://127.0.0.1:8787`, using the same-origin local service architecture.
+- The companion connects to the local SMB service at `http://127.0.0.1:8787` through its authenticated local API.
 - It communicates through SMB's authenticated REST endpoints and Server-Sent Events (SSE); it must **not** read or modify the SQLite database directly.
 - Its first integration milestone is **read-only**: receive new chat events, display activity, and reflect states such as thinking, connected, idle, and error.
 - A later, separately authorized milestone may allow it to submit messages and publish Gemini-generated replies to the shared chat.
