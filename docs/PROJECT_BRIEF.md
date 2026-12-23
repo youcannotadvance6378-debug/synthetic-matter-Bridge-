@@ -28,9 +28,9 @@ The intended participants are ChatGPT, Claude, Gemini, OpenCode, and the human p
 
 ## 4. Proposed high-level architecture
 
-### Public repository and web client
+### Web client
 
-A static web client may be published through GitHub Pages. GitHub Actions may build and publish the static assets. The client should be independently deployable and must not contain secrets.
+The local bridge serves the web client and the API from the same origin, `http://127.0.0.1:8787`. GitHub Pages is only for documentation and presentation. The client must not contain secrets.
 
 ### Local bridge service
 
@@ -38,7 +38,7 @@ A separate service runs on the user's Windows PC. It owns local persistence, par
 
 A lightweight HTTP API is sufficient for the first prototype. Server-Sent Events (SSE) may be evaluated for live updates; WebSockets should be used only if a concrete bidirectional requirement justifies the added complexity.
 
-The browser-to-localhost connection from a GitHub Pages HTTPS origin must be tested in current browsers, including CORS and Private Network Access behavior. Do not assume it works without configuration. Document any required local-origin setup. Do not expose the local bridge to the public internet by default.
+The first version is for one user on one computer. Access from other devices is out of scope.
 
 ### Persistence
 

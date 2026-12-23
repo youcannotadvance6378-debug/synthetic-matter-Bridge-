@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Synthetic Matter Bridge</title>
+  <link rel="stylesheet" href="/style.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <header><h1>Synthetic Matter Bridge</h1><span id="estado">Sin emparejar</span></header>
+  <form id="emparejar">
+    <label for="codigo">Código que muestra la consola del servidor</label>
+    <input id="codigo" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" required autocomplete="off">
+    <button>Emparejar</button>
+  </form>
+  <main id="chat" hidden>
+    <ol id="mensajes" aria-live="polite"></ol>
+    <form id="envio">
+      <label>De quién es el texto
+        <select id="fuente">
+          <option value="humano">Yo</option>
+          <option>ChatGPT</option><option>Claude</option><option>Gemini</option><option>OpenCode</option>
+        </select>
+      </label>
+      <textarea id="texto" rows="4" maxlength="16000" required aria-label="Mensaje"></textarea>
+      <button>Publicar</button>
+    </form>
+  </main>
+  <p id="aviso" role="alert"></p>
+</body>
+</html>
