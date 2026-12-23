@@ -15,6 +15,8 @@ The project separates the public web interface from the local execution environm
 
 **Phase 2: basic local chat.** No command execution, file access or agent integration. See [how to run it](docs/USO.md).
 
+A separate **SMB Commander** Windows desktop-agent prototype is being developed on the branch [`feat/smb-commander-foundation`](https://github.com/youcannotadvance6378-debug/synthetic-matter-Bridge-/tree/feat/smb-commander-foundation), under `smb-commander/`. It is currently a documentation and UI foundation only: it is not connected to SMB and has no file, shell, or network capabilities. See its [README](smb-commander/README.md) and [agent handoff](smb-commander/docs/AGENT_HANDOFF.md).
+
 See [the project brief](docs/PROJECT_BRIEF.md) for goals, scope, phased development, and constraints. See [the security notes](SECURITY.md) before implementing local file access or command execution.
 
 ## Important design principles
