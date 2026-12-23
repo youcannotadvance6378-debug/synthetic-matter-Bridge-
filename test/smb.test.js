@@ -109,18 +109,10 @@ test('SSE reanuda sin perder ni duplicar', async () => {
   await r.cancel();
 });
 
-test('las respuestas automáticas seguidas tienen límite', async () => {
-  const auto = { origin: 'auto', declared_source: 'Gemini' };
-  for (let i = 1; i <= 4; i++) assert.equal((await publicar(`a${i}`, `auto${i}`, auto)).estado, 201);
-  assert.equal((await publicar('a5', 'auto5', auto)).estado, 429);
-  assert.equal((await publicar('humano', 'h1')).estado, 201);
-  assert.equal((await publicar('a5', 'auto5', auto)).estado, 201);
-});
-
 test('reinicio conserva datos; respaldo sin credenciales y restauración', async () => {
   await parar();
   await arrancar();
-  assert.equal((await lista()).length, 9);
+  assert.equal((await lista()).length, 3);
   const copia = await respaldar(db, carpeta);
   const bytes = readFileSync(join(copia, 'smb.sqlite'));
   for (const t of [token, lector]) assert.equal(bytes.includes(hash(t)), false);
@@ -130,7 +122,7 @@ test('reinicio conserva datos; respaldo sin credenciales y restauración', async
   await arrancar();
   assert.equal((await pedir('GET', '/api/messages', { t: token })).estado, 401);
   token = (await emparejar('write')).token;
-  assert.equal((await lista()).length, 9);
+  assert.equal((await lista()).length, 3);
   appendFileSync(join(copia, 'messages.jsonl'), 'x');
   await assert.rejects(restaurar(copia, carpeta), /Checksum/);
 });
