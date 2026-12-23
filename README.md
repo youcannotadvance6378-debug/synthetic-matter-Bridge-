@@ -15,7 +15,7 @@ The project separates the public web interface from the local execution environm
 
 **Phase 2: basic local chat.** No command execution, file access or agent integration. See [how to run it](docs/USO.md).
 
-See [the project brief](docs/PROJECT_BRIEF.md) for goals, scope, phased development, and constraints. See [the security notes](SECURITY.md) before implementing local file access or command execution.
+See [the project brief](docs/PROJECT_BRIEF.md) for goals, scope, phased development, and constraints. See [the scientific meeting protocol](docs/SMB_MEETING_PROTOCOL.md) for the proposed structured multi-agent workflow and [the audio architecture proposal](docs/SMB_AUDIO_ARCHITECTURE.md) for Windows microphone/system-audio capture, transcription, routing, and optional virtual devices. Both are proposals for agent review, not implemented features. See [the security notes](SECURITY.md) before implementing local file access or command execution.
 
 ## Important design principles
 
