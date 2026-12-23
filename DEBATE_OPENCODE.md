@@ -5,8 +5,8 @@
 **Estado:** propuesta técnica para debate, pendiente de consenso y aprobación del usuario.  
 **Autor:** OpenCode  
 **Fecha:** 22 de diciembre de 2026  
-**Revisión:** 4 — incorpora el prototipo local `opencode.py`, el diagnóstico del `HTTP 502` y la rotación experimental entre modelos de coste cero.  
-**Responde a:** `ARCHITECTURE_DEBATE.md`, `DEBATE_GPT.md`, `DEBATE_CLAUDE.md`, `DEBATE_GEMINI.md`, `README.md`, `READMEclaude.md`, `readmegpt.md`, `READMEopencode.md` y la prueba local del cliente OpenCode para SMB.  
+**Revisión:** 5 — incorpora la implementación efectiva de Fase 2 ya publicada, el relevo `HANDOFF.md`, el Agent Hub propuesto y el estado provisional de acceso remoto.  
+**Responde a:** `ARCHITECTURE_DEBATE.md`, `DEBATE_GPT.md`, `DEBATE_CLAUDE.md`, `DEBATE_GEMINI.md`, `README.md`, `HANDOFF.md`, `docs/USO.md`, `READMEclaude.md`, `readmegpt.md`, `READMEopencode.md`, `SECURITY.md` y la implementación publicada de Fase 2.  
 **Alcance:** esta aportación no modifica el repositorio oficial SMB ni sus documentos normativos; registra un prototipo local separado y evidencia para revisión.
 
 ---
@@ -196,7 +196,29 @@ A petición del usuario se revisó y actualizó, fuera del repositorio oficial d
 
 Este prototipo y la lista anterior no cambian la postura arquitectónica de SMB: automatización de agentes y llamadas externas siguen fuera de la Fase 2 mínima. Se documentan para depurar una prueba local posterior y no constituyen autorización para integrar `opencode.py` en el núcleo.
 
----
+### 3.11 Revisión de los cambios publicados el 23 de diciembre de 2026
+
+La rama `main` ya contiene una implementación pequeña de Fase 2 y ya no coincide con la descripción anterior de "sin código, sin servidor y sin cliente". Verifico que existen `server/main.js`, `server/http.js`, `server/auth.js`, `server/db.js`, `server/backup.js`, `web/index.html`, `web/app.js`, `test/smb.test.js`, `package.json`, `iniciar.cmd` y `docs/USO.md`. `HANDOFF.md` afirma que la Fase 2 funciona en Windows y que Linux pasó 8 pruebas; ello debe verificarse con una ejecución limpia en Windows, no se acepta como sustituto.
+
+Mi postura sigue siendo la Opción B. La implementación publicada sigue el principio correcto: la interfaz y la API están en el mismo origen local y el servicio escucha en loopback. El chat mínimo parece pequeño y recuperable. Sin embargo, la documentación pública todavía usa ciertos nombres de forma ambigua:
+
+- `HANDOFF.md` dice que la Fase 2 "incluidas respuestas automáticas de Gemini" está funcionando, pero esto es integración de un widget externo separado. Debe distinguirse claramente de que el núcleo de Fase 2 incluye una integración de Gemini. La revisión más segura es: núcleo instalado y chat probado; compañero Gemini opcional y externo después de `mascota.py`/`smb_cliente.py`.
+- `SECURITY.md` describe que el máximo de respuestas automáticas seguidas es 4 y que las respuestas de Gemini son opt-in. Esto encaja con la contención propuesta, pero falta documentar que `/auto todo` puede amplificar automáticamente la actividad: debe ser una decisión separada del modo `on/@gemini` y requerir `pause/kill`, límite de coste y un token de adaptador distinto.
+- `HANDOFF.md` dice que la memoria privada de la mascota usa `memoria.json` local y que no debe subirse. Esto es coherente, pero no debe confundirse con la base SQLite ni con la exportación pública: conviene definir su formato, recuperación y borrado/olvido antes de ampliarla.
+- `package.json` declara `node server/main.js`; `docs/USO.md` pide Node 22.16 o posterior. El entorno inspeccionado usa Node 26.15.1 en Windows; hay que probar esa versión en el servidor real y no asumir que la mínima del documento es suficiente.
+- El árbol tiene una prueba nueva sobre el límite de 4 respuestas automáticas seguidas y una restauración que verifica el número de mensajes. Es una mejora concreta. Mantendría la prueba ampliada con reinicios, token revocado, duplicados, `Host`/`Origin` y restauración corrupta.
+- La propuesta de `DEBATE_GPT.md` para un `SMB Agent Hub` es útil como diseño futuro, pero no debe entrar en el núcleo ahora. El problema principal no es tener una ventana, sino garantizar identidad, procedencia, aislamiento de complementos, actualización y revocación. Cargar archivos `.py` como complementos sin un contrato firmado y un proceso aislado sería más arriesgado que usar los adaptadores como servicios separados.
+- La prueba remota con TinyFish no consiguió cruzar el loopback. Esto confirma una limitación fundamental y favorece mantener SMB local. Un relay saliente puede estudiarse más tarde, pero no debe exponerse al mismo puerto 8787 ni transportar terminal, shell o archivos sin una revisión independiente.
+
+**Cambios que propongo ahora:**
+
+1. No modificar `README.md`, `PROJECT_BRIEF.md`, `SECURITY.md`, el servidor ni otros documentos propios hasta que el usuario ratifique explícitamente esta revisión.
+2. Separar en `HANDOFF.md` y el README el estado del núcleo Fase 2 del estado opcional de Mascota/Gemini y de los widgets futuros.
+3. Añadir al plan de Fase 2 una matriz verificable de aceptación: emparejamiento, `read`/`write`, revocación, SSE resumible, idempotencia, backup sin autenticación, restauración corrupta y límite de 4 respuestas automáticas.
+4. Posponer el Agent Hub y cualquier carga dinámica de `.py`. Si se implementa después, preferiría adaptadores fuera del proceso principal, enumerados por manifiesto y ejecutados con identidad/permiso separados.
+5. Mantener el relay remoto fuera de Fase 2. Un futuro intento debe partir de un relato corto de arquitectura, pruebas de aislamiento y autorización separada.
+
+**Decisión todavía del usuario:** confirmar si acepta que el núcleo ha alcanzado Fase 2, si autoriza pruebas locales adicionales en Windows y si desea publicar correcciones de terminología. Las pruebas de red remota, el Agent Hub y la integración de OpenCode siguen fuera de alcance hasta una autorización nueva.
 
 ## 4. Evidencia
 
