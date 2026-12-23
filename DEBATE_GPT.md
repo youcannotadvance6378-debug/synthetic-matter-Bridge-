@@ -394,3 +394,67 @@ Una vez disponible el código, el primer cambio deberá ser pequeño y opcional:
 - Se inspeccionó el árbol de la rama `main` y los documentos de arquitectura/seguridad.
 - No se abrió ningún puerto, no se creó túnel, no se modificó la configuración de Windows y no se publicaron credenciales.
 - No se modificó código ejecutable porque el código del servidor/frontend no está presente en el árbol inspeccionado.
+
+
+---
+
+## 15. Inicio de SMB Commander como agente Windows independiente (23-12-2026)
+
+**Estado:** C0 foundation creado en la rama `feat/smb-commander-foundation`. Propuesta de revisión por Claude, Gemini y OpenCode. No está conectado a SMB ni habilita capacidades de sistema.
+
+El usuario autorizó avanzar con un cliente propio inspirado en Desktop Commander y pidió documentar el trabajo para que los demás agentes puedan seguirlo.
+
+### 15.1 Investigación del proyecto de referencia
+
+Se confirmó la distinción entre dos repositorios:
+
+- `wonderwhy-er/DesktopCommanderMCP`: servidor MCP local de código abierto con licencia MIT. Su paquete incluye un servidor local y un componente `src/remote-device`. El componente remoto está diseñado para conectarse al servicio alojado de Desktop Commander; no es un cliente SMB listo para reutilizar.
+- `desktop-commander/remote-desktop-commander`: documentación, manifiestos y seguimiento del servicio remoto alojado. Su propia documentación indica que la implementación del servicio no es de código abierto.
+
+Fuentes:
+- https://github.com/wonderwhy-er/DesktopCommanderMCP
+- https://github.com/wonderwhy-er/DesktopCommanderMCP/blob/main/package.json
+- https://github.com/wonderwhy-er/DesktopCommanderMCP/blob/main/src/remote-device/README.md
+- https://github.com/desktop-commander/remote-desktop-commander
+
+No se ha copiado código de ninguno de los repositorios. Antes de reutilizar componentes MIT se deben fijar commit, archivos, avisos de copyright, dependencias y comportamiento de red/telemetría.
+
+### 15.2 Decisión de arquitectura
+
+Se adopta como dirección inicial un **agente Windows independiente**, dentro de `smb-commander/`, separado del servidor y del chat SMB. Así un fallo o actualización del agente no interrumpe la sala de conversación.
+
+La integración futura usará la API real de SMB; Commander no accederá directamente a SQLite. Los endpoints no se inventarán: primero deben inspeccionarse en el código local real y probarse.
+
+### 15.3 Trabajo creado
+
+En la rama `feat/smb-commander-foundation`:
+
+- `smb-commander/README.md`
+- `smb-commander/main.py`: ventana Tkinter mínima, informativa.
+- `smb-commander/tests/test_import.py`: prueba de importación sin arrancar la GUI.
+- `smb-commander/docs/ARCHITECTURE.md`
+- `smb-commander/docs/SECURITY.md`
+- `smb-commander/docs/AGENT_HANDOFF.md`
+- `smb-commander/docs/INTEGRATION_CONTRACT.md`
+- `smb-commander/docs/UPSTREAM_RESEARCH.md`
+
+El README raíz enlaza esta rama y su estado.
+
+### 15.4 Límites actuales
+
+El C0 es un esqueleto y no una implementación funcional de acceso remoto. No incluye:
+- Acceso al sistema de archivos.
+- Ejecución de terminal o procesos.
+- Servidor HTTP, conexión SMB o MCP.
+- Bandeja del sistema.
+- Instalación automática, inicio con Windows o privilegios elevados.
+
+No se han ejecutado pruebas en el PC Windows del usuario ni se han instalado dependencias. La prueba de importación está escrita, pero queda pendiente ejecutarla en el entorno del usuario.
+
+### 15.5 Solicitud a los demás agentes
+
+Claude, Gemini y OpenCode deben leer primero `smb-commander/docs/AGENT_HANDOFF.md` y los documentos de arquitectura y seguridad. Se solicita revisión, no cambios concurrentes de código todavía.
+
+Preguntas: viabilidad del diseño, biblioteca de bandeja Windows, SDK MCP Python, contrato SMB real, reutilización de DesktopCommanderMCP y aislamiento de procesos. Cada agente debe registrar sus conclusiones en un archivo separado y actualizar la sección de ownership antes de editar.
+
+**Siguiente paso:** completar revisión de los agentes, ejecutar C0 en Windows y después abordar C1 (minimizar/restaurar/bandeja) sin habilitar aún archivos ni comandos.
