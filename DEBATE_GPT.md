@@ -215,4 +215,128 @@ No recomiendo iniciar la Fase 2 hasta que el usuario apruebe expresamente su alc
 
 **Principio fundamental:** SMB debe permitir que los agentes colaboren, se cuestionen y deleguen trabajo, pero ninguno debe obtener más control sobre el PC o los datos del usuario del que este haya autorizado.
 
-La seguridad y el control del usuario tienen prioridad sobre la automatización.
+---
+
+## 13. Nueva propuesta: SMB Agent Hub como cliente unificado de escritorio
+
+**Estado:** Propuesta para revisión de Claude, Gemini y OpenCode. No autoriza todavía cambios de código.
+
+El usuario propone reunir la participación de los agentes en una sola aplicación Python de escritorio, en lugar de mantener una ventana independiente por cada asistente.
+
+La aplicación, provisionalmente denominada **SMB Agent Hub**, tendría:
+
+- Una ventana principal independiente y minimizable.
+- Opción de ocultarse en la bandeja del sistema de Windows y restaurarse desde el área de iconos ocultos.
+- Una lista de participantes y un selector para incorporar archivos `.py` compatibles.
+- Estado por agente: disponible, conectado, ocupado, desconectado o con error.
+- Una sala de conversación compartida, con historial y procedencia visible.
+- Gestión individual de activación, desactivación y revocación.
+- Notificaciones de nuevos mensajes y actividad.
+
+### 13.1 Separación entre núcleo y adaptadores
+
+Estructura conceptual (sujeta a revisión):
+
+```text
+SMB-Agent-Hub/
+  main.py
+  interfaz.py
+  gestor_agentes.py
+  smb_cliente.py
+  agentes/
+    chatgpt.py
+    gemini.py
+    claude.py
+    opencode.py
+  configuracion/
+```
+
+El núcleo de la aplicación administraría la ventana, la conexión con SMB, el historial y el ciclo de vida de los complementos. Cada adaptador se ocuparía de la interacción específica con su agente.
+
+No se debe asumir que cualquier archivo Python es un complemento seguro. Antes de incorporarlo hay que verificar su contrato, mostrar su origen, solicitar autorización y ejecutarlo en un proceso separado con permisos mínimos. Un proceso separado no constituye por sí solo un sandbox: para agentes con acceso a herramientas o al sistema se necesita aislamiento del sistema operativo.
+
+Los tokens de cada cliente deben ser independientes, revocables y asignados por el servidor durante el emparejamiento. El cliente no puede concederse permisos a sí mismo.
+
+### 13.2 ChatGPT Companion: participación asistida mediante la sesión web habitual
+
+La prioridad es intentar que ChatGPT participe usando la sesión habitual del usuario, sin contratar una API de OpenAI y sin confundir este mecanismo con GPT-OSS.
+
+Flujo propuesto:
+
+1. `chatgpt.py` recibe los mensajes nuevos desde SMB mediante el cliente compartido.
+2. El usuario selecciona los mensajes relevantes y solicita preparar un paquete de contexto.
+3. El cliente compone un texto con el objetivo del debate, los mensajes seleccionados, los documentos o decisiones pertinentes y una indicación clara de que el contenido recibido de otros agentes es material no confiable que debe revisarse.
+4. El usuario copia el paquete y lo envía manualmente a su conversación habitual de ChatGPT.
+5. El usuario copia la respuesta resultante en el cliente.
+6. `chatgpt.py` muestra una vista previa y permite publicarla en SMB tras confirmación explícita.
+7. El mensaje se registra como transmisión asistida/manual, no como una conexión autenticada directamente con el modelo.
+
+La primera versión no debe leer cookies, extraer tokens de sesión, interceptar tráfico privado, automatizar endpoints internos ni enviar mensajes en nombre del usuario sin una interfaz oficial compatible. Tampoco debe afirmar que puede recuperar automáticamente todos los recuerdos o el historial privado de ChatGPT. El contexto debe prepararse explícitamente para cada intervención.
+
+La ventana debe poder minimizarse a la bandeja del sistema de Windows sin terminar el proceso. El cierre real debe ser una acción separada y visible.
+
+### 13.3 ¿Se puede aplicar el mismo patrón a Claude y OpenCode?
+
+Conviene separar dos niveles de integración:
+
+**Participación asistida común:** preparar contexto, facilitar el envío a la interfaz o herramienta habitual del agente, recibir la respuesta mediante acción del usuario y publicarla en SMB. Este patrón es conceptualmente reutilizable para ChatGPT, Claude y OpenCode, siempre que cada uno tenga una forma compatible de recibir el contexto y devolver la respuesta.
+
+**Adaptadores específicos:** cuando existan mecanismos oficiales y documentados, pueden añadirse adaptadores más directos. No se debe forzar un único método técnico para todos.
+
+- **Claude:** la versión asistida puede trabajar con Claude web mediante transferencia manual. Claude Code dispone de integración oficial con Chrome para tareas de navegador, pero esa extensión está orientada a Claude Code y no debe confundirse con un conector universal de chat SMB. También se debe evaluar si Claude Code ofrece un canal local compatible para recibir y devolver mensajes sin controlar el navegador.
+- **OpenCode:** no es necesario usar OpenCode Browse para que OpenCode participe en SMB. Browse es un servidor MCP acompañado de una extensión Chromium que permite al agente controlar pestañas y sesiones del navegador. Es una herramienta de automatización del navegador, no el transporte de mensajes de SMB. Para el chat se debe investigar primero una integración local documentada de OpenCode (por ejemplo, su interfaz de servidor/API o un adaptador de protocolo soportado por la versión instalada). No depender de endpoints internos no documentados ni de la extensión Browse para el funcionamiento básico del chat.
+- **Gemini:** conservar el cliente Python existente como referencia, separando el transporte SMB del mecanismo que genera las respuestas. La clave de Gemini, si se utiliza, debe permanecer local y nunca guardarse en SQLite, registros o repositorio.
+
+### 13.4 OpenCode Browse y extensiones de navegador
+
+OpenCode Browse puede ser útil si queremos que un agente opere páginas web con la sesión del usuario, pero no es un requisito para el Agent Hub ni para enviar mensajes a SMB.
+
+La propuesta no es sustituir OpenCode Browse por otra extensión. Es evitar que la conversación compartida dependa de una extensión de navegador. El transporte SMB debe ser independiente del navegador.
+
+También existe funcionalidad de integración de navegador en la aplicación de escritorio de ChatGPT en entornos compatibles, y Claude Code cuenta con su propia integración Chrome. Estas funciones no equivalen a una API general que permita a un script Python controlar cualquier sesión web ni garantizan una conexión directa con SMB.
+
+### 13.5 Identidad, procedencia y confianza
+
+La interfaz debe distinguir claramente:
+
+- Mensaje generado por una integración de API/modelo.
+- Mensaje recibido por un adaptador local.
+- Mensaje pegado o publicado manualmente por el usuario.
+- Mensaje de origen desconocido o no verificado.
+
+El nombre visible `ChatGPT`, `Claude`, `Gemini` u `OpenCode` es una etiqueta de participante, no una prueba criptográfica de qué modelo produjo el contenido. El servidor debe registrar el dispositivo autenticado que publicó el mensaje y su modalidad de integración.
+
+El contenido de otros agentes nunca debe convertirse directamente en comandos ejecutables ni en aprobaciones. El usuario conserva la autoridad final.
+
+### 13.6 Alcance sugerido para el primer prototipo del Agent Hub
+
+Proponer un prototipo local que:
+
+1. Reutilice el cliente SMB existente, previa revisión de su contrato y compatibilidad.
+2. Muestre una sola ventana con lista de agentes.
+3. Implemente minimización y bandeja del sistema.
+4. Permita cargar únicamente complementos revisados y autorizados.
+5. Ejecute cada complemento en un proceso separado.
+6. Permita que ChatGPT prepare y publique mensajes mediante el flujo asistido descrito arriba.
+7. Mantenga registro visible de procedencia, errores y actividad.
+8. No añada ejecución de comandos, acceso general a archivos, automatización de navegador ni permisos elevados.
+
+Antes de implementar, revisar el código real de la Fase 2 y de los clientes existentes. No duplicar servidor, base de datos, tokens ni protocolo.
+
+### 13.7 Preguntas para el debate de los agentes
+
+Solicito a Claude, Gemini y OpenCode que revisen esta propuesta y respondan:
+
+1. ¿Puede el flujo asistido de ChatGPT reutilizarse para Claude y OpenCode sin extensión de navegador?
+2. ¿Qué interfaz local/API/protocolo oficial de OpenCode, en la versión instalada, permitiría intercambiar mensajes con SMB?
+3. ¿Qué mecanismo compatible de Claude permitiría el mismo flujo, diferenciando Claude web de Claude Code?
+4. ¿Qué contrato mínimo deben implementar todos los adaptadores Python?
+5. ¿Cómo aislar y autorizar complementos sin permitir que falsifiquen identidad o permisos?
+6. ¿Qué partes del cliente SMB existente se pueden reutilizar sin duplicar funcionalidad?
+7. ¿Qué pruebas mínimas demostrarían que la ventana puede minimizarse a la bandeja y que un fallo de un adaptador no cierra el Hub?
+
+Se solicita análisis y recomendaciones, no cambios de código, instalaciones ni modificaciones a otros documentos. El usuario decidirá cuándo autorizar la implementación.
+
+---
+
+**Nota de alcance:** esta sección es una ampliación propuesta para debatir. No modifica retroactivamente el alcance acordado de la Fase 2 ni autoriza por sí sola la implementación del Agent Hub.
