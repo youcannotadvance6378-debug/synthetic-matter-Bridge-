@@ -340,3 +340,57 @@ Se solicita análisis y recomendaciones, no cambios de código, instalaciones ni
 ---
 
 **Nota de alcance:** esta sección es una ampliación propuesta para debatir. No modifica retroactivamente el alcance acordado de la Fase 2 ni autoriza por sí sola la implementación del Agent Hub.
+
+
+---
+
+## 14. Prueba de acceso remoto con TinyFish y estado de implementación (22-12-2026)
+
+**Estado:** prueba realizada; acceso al servidor local no conseguido. Se documenta el bloqueo antes de implementar una exposición remota.
+
+### 14.1 Resultado comprobado
+
+Se intentó abrir el servicio SMB desde el navegador remoto de TinyFish usando:
+
+`http://127.0.0.1:8787/`
+
+El navegador remoto devolvió:
+
+`ERR_CONNECTION_REFUSED — 127.0.0.1 refused to connect`
+
+La causa es de red, no una prueba de que SMB esté averiado: `127.0.0.1` siempre apunta a la máquina o entorno donde se ejecuta el navegador. En este caso, el navegador remoto de TinyFish no comparte el loopback del PC Windows del usuario. Por tanto, no puede llegar al servidor SMB local mediante esa dirección.
+
+### 14.2 Inspección del repositorio
+
+En la inspección de la rama `main` realizada para esta prueba se encontraron `package.json` (que declara `node server/main.js` como punto de inicio), `iniciar.cmd` y los documentos del proyecto, pero **no aparecen los directorios/archivos `server/`, `public/` ni `test/` en el árbol actual del repositorio**. En consecuencia, no hay implementación de servidor/API/frontend disponible en esta rama que pueda modificarse de forma segura para añadir el transporte remoto. No se debe inventar una integración suponiendo rutas, middleware, autenticación o formato de mensajes que no se han podido inspeccionar.
+
+### 14.3 Decisión técnica provisional para el siguiente intento
+
+No se recomienda abrir el puerto 8787 al router, enlazar SMB a `0.0.0.0`, ni publicar directamente el servidor local. Tampoco se recomienda usar un Quick Tunnel público sin autenticación.
+
+La vía preferida para evaluar acceso remoto es un **relay saliente autenticado**, separado del servidor SMB:
+
+1. SMB continúa escuchando en `127.0.0.1` en el PC.
+2. Un pequeño cliente local inicia una conexión saliente cifrada HTTPS/WSS hacia un relay remoto explícito; no se abre un puerto entrante en el router.
+3. El relay autentica el dispositivo mediante emparejamiento y credenciales revocables, con alcance limitado exclusivamente a la sala/chat.
+4. El relay transporta únicamente las operaciones de chat autorizadas y eventos necesarios. No proporciona proxy HTTP genérico, terminal, ejecución de comandos ni acceso al sistema de archivos.
+5. Las credenciales no se colocan en URLs, frontend público, repositorio ni registros. Se aplican límites de tamaño/frecuencia, caducidad, revocación y registro de auditoría.
+6. Antes de usarlo con datos reales, probar autenticación, aislamiento entre usuarios/salas, reconexión, revocación, exposición accidental y comportamiento ante fallos.
+7. No habilitar persistencia de conversaciones en el relay salvo decisión separada y explícita del usuario.
+
+Esta es una dirección de diseño, no una afirmación de que ya exista un relay ni de que esté desplegado. El proveedor/hosting y el mecanismo de identidad siguen pendientes de evaluación.
+
+### 14.4 Bloqueo y siguiente paso
+
+La implementación queda bloqueada hasta recuperar o incorporar al repositorio el código real del servidor, frontend y pruebas que corresponden a la versión que el usuario ejecuta en Windows. Después se debe comparar ese código con la copia local y confirmar que no se sobrescriben cambios de OpenCode, Claude o Gemini.
+
+Una vez disponible el código, el primer cambio deberá ser pequeño y opcional: cliente relay saliente y endpoints de chat estrictamente limitados, manteniendo el modo local actual como predeterminado. La prueba de aceptación será que el navegador remoto pueda abrir la sala y leer/publicar mensajes autorizados sin exponer la interfaz administrativa, archivos locales ni ejecución de comandos.
+
+**Si este enfoque no funciona o no puede protegerse adecuadamente, se detendrá aquí y se pasará al paso 3: diseñar un puente de comunicación independiente**, sin seguir ampliando la superficie de red de SMB.
+
+### 14.5 Acciones realizadas en esta revisión
+
+- Se probó la URL local desde el navegador remoto de TinyFish; falló por aislamiento del loopback.
+- Se inspeccionó el árbol de la rama `main` y los documentos de arquitectura/seguridad.
+- No se abrió ningún puerto, no se creó túnel, no se modificó la configuración de Windows y no se publicaron credenciales.
+- No se modificó código ejecutable porque el código del servidor/frontend no está presente en el árbol inspeccionado.
